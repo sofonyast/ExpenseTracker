@@ -33,13 +33,12 @@
 
 ## 📱 Screenshots
 
-> *Add your screenshots here after running the app*
-
-| Dashboard | Add Transaction | History | Chart |
-|---|---|---|---|
-| ![Dashboard](screenshots/dashboard.png) | ![Add](screenshots/add.png) | ![History](screenshots/history.png) | ![Chart](screenshots/chart.png) |
-
----
+<p>
+  <img src="screenshots/1-welcome.png" width="200" alt="Welcome screen">
+  <img src="screenshots/2-dashboard.png" width="200" alt="Dashboard">
+  <img src="screenshots/3-history.png" width="200" alt="History">
+  <img src="screenshots/4-charts.png" width="200" alt="Charts">
+</p>
 
 ## 🗂️ Project Structure
 
