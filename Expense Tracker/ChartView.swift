@@ -12,102 +12,119 @@ import Charts
 struct ChartView: View {
     @EnvironmentObject var store: FinanceStore
 
+    private struct DaySpend: Identifiable {
+        let day: Date
+        let amount: Double
+        var id: Date { day }
+    }
+
+    /// Spending per day for the last 14 days, including days with no spending.
+    private var dailySpending: [DaySpend] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        return (0..<14).reversed().compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            let total = store.transactions
+                .filter { $0.type == .expense && calendar.isDate($0.date, inSameDayAs: day) }
+                .reduce(0) { $0 + $1.amount }
+            return DaySpend(day: day, amount: total)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-
-                    // ── Summary Cards ─────────────────────────
-                    HStack(spacing: 12) {
-                        SummaryCard(
-                            title: "Total In",
-                            amount: store.totalIncome + store.initialBalance,
-                            color: .green,
-                            icon: "arrow.down.circle.fill"
+                VStack(alignment: .leading, spacing: 24) {
+                    if store.transactions.isEmpty {
+                        ContentUnavailableView(
+                            "No spending yet",
+                            systemImage: "chart.bar",
+                            description: Text("Add a transaction to see your daily spending")
                         )
-                        SummaryCard(
-                            title: "Total Out",
-                            amount: store.totalExpenses,
-                            color: .red,
-                            icon: "arrow.up.circle.fill"
-                        )
-                    }
-                    .padding(.horizontal)
-
-                    // ── Bar Chart ─────────────────────────────
-                    if !store.transactions.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Spending Overview")
-                                .font(.headline)
-                                .padding(.horizontal)
-
-                            Chart(store.transactions) { transaction in
-                                BarMark(
-                                    x: .value("Date", transaction.date, unit: .day),
-                                    y: .value("Amount", transaction.amount)
-                                )
-                                .foregroundStyle(
-                                    transaction.type == .expense ? Color.red.opacity(0.8) : Color.green.opacity(0.8)
-                                )
-                            }
-                            .frame(height: 220)
-                            .padding(.horizontal)
-                        }
-                        .padding(.vertical)
-                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
-                        .padding(.horizontal)
-
-                        // ── Income vs Expense Summary ─────────
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Breakdown")
-                                .font(.headline)
-
-                            HStack {
-                                Circle().fill(.green).frame(width: 12, height: 12)
-                                Text("Income")
-                                Spacer()
-                                Text(store.totalIncome, format: .currency(code: "ETB"))
-                                    .bold()
-                            }
-                            Divider()
-                            HStack {
-                                Circle().fill(.red).frame(width: 12, height: 12)
-                                Text("Expenses")
-                                Spacer()
-                                Text(store.totalExpenses, format: .currency(code: "ETB"))
-                                    .bold()
-                            }
-                            Divider()
-                            HStack {
-                                Circle().fill(.blue).frame(width: 12, height: 12)
-                                Text("Net Balance")
-                                Spacer()
-                                Text(store.currentBalance, format: .currency(code: "ETB"))
-                                    .bold()
-                                    .foregroundStyle(store.currentBalance >= 0 ? .green : .red)
-                            }
-                        }
-                        .padding()
-                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
-                        .padding(.horizontal)
-
+                        .padding(.top, 64)
                     } else {
-                        VStack(spacing: 12) {
-                            Image(systemName: "chart.bar.xaxis")
-                                .font(.system(size: 48))
-                                .foregroundStyle(.secondary)
-                            Text("Add transactions to see your chart.")
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.top, 60)
+                        spendingChart
+                        breakdown
                     }
-
-                    Spacer(minLength: 40)
                 }
-                .padding(.top)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Charts")
         }
+    }
+
+    private var spendingChart: some View {
+        let days = dailySpending
+        let total = days.reduce(0) { $0 + $1.amount }
+        let today = Calendar.current.startOfDay(for: Date())
+
+        return VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Spending, last 14 days")
+                    .font(.headline)
+                Text("ETB \(birr(total))")
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+
+            Chart(days) { item in
+                BarMark(
+                    x: .value("Day", item.day, unit: .day),
+                    y: .value("Spent", item.amount)
+                )
+                .cornerRadius(3)
+                .foregroundStyle(item.day == today ? Color.accentColor : Color.primary.opacity(0.18))
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .day, count: 3)) { _ in
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                }
+            }
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
+                    AxisValueLabel()
+                }
+            }
+            .frame(height: 220)
+        }
+        .padding(20)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var breakdown: some View {
+        VStack(spacing: 0) {
+            BreakdownRow(label: "Starting balance", value: store.initialBalance)
+            Divider().padding(.leading, 16)
+            BreakdownRow(label: "Income", value: store.totalIncome)
+            Divider().padding(.leading, 16)
+            BreakdownRow(label: "Expenses", value: -store.totalExpenses)
+            Divider().padding(.leading, 16)
+            BreakdownRow(label: "Balance", value: store.currentBalance, emphasized: true)
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+private struct BreakdownRow: View {
+    let label: String
+    let value: Double
+    var emphasized = false
+
+    var body: some View {
+        HStack {
+            Text(label)
+                .foregroundStyle(emphasized ? .primary : .secondary)
+            Spacer()
+            Text(birr(value))
+                .monospacedDigit()
+                .fontWeight(emphasized ? .medium : .regular)
+                .foregroundStyle(value < 0 && emphasized ? Color.red : Color.primary)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
     }
 }

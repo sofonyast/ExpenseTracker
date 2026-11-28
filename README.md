@@ -188,7 +188,7 @@ enum TransactionType: String, Codable {
 - **UserDefaults over Core Data** — sufficient for personal transaction lists, zero setup overhead
 - **Single "Add Transaction" button** — you choose expense or income inside the sheet, reducing cognitive load
 - **ETB currency** — configured for Ethiopian Birr; change `"ETB"` to any ISO currency code in the source files to adapt
-- **Cream / green palette** — clean and easy on the eyes in both light and dark mode
+- **Quiet system greys with one ledger-green accent** — the balance is the largest figure on screen; amounts use tabular digits so columns line up
 
 ---
 

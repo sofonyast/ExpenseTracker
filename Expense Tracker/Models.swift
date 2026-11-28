@@ -86,9 +86,11 @@ class FinanceStore: ObservableObject {
         transactions   = []
         initialBalance = 0.0
         hasOnboarded   = false
-        UserDefaults.standard.removeObject(forKey: transactionsKey)
-        UserDefaults.standard.removeObject(forKey: balanceKey)
-        UserDefaults.standard.removeObject(forKey: onboardedKey)
+        // Clear the same shared store that save() and load() use, then refresh the widget.
+        sharedDefaults.removeObject(forKey: transactionsKey)
+        sharedDefaults.removeObject(forKey: balanceKey)
+        sharedDefaults.removeObject(forKey: onboardedKey)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: Persistence

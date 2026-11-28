@@ -32,20 +32,20 @@ struct AddTransactionView: View {
                 }
 
                 Section("Details") {
-                    TextField("Description (e.g. Lunch, Rent)", text: $title)
+                    TextField("Description", text: $title)
                     TextField("Amount (ETB)", text: $amount)
                         .keyboardType(.decimalPad)
                 }
 
                 if showError {
                     Section {
-                        Text("Please fill in all fields with a valid amount.")
+                        Text("Enter a description and an amount above 0")
                             .foregroundStyle(.red)
-                            .font(.caption)
+                            .font(.footnote)
                     }
                 }
             }
-            .navigationTitle(type == .expense ? "Add Expense" : "Add Income")
+            .navigationTitle(type == .expense ? "Add expense" : "Add income")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -62,7 +62,7 @@ struct AddTransactionView: View {
 
     private func save() {
         guard !title.trimmingCharacters(in: .whitespaces).isEmpty,
-              let value = Double(amount), value > 0 else {
+              let value = parseAmount(amount), value > 0 else {
             showError = true
             return
         }

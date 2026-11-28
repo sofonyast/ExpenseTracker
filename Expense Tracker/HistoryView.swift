@@ -16,27 +16,23 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if store.transactions.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "tray")
-                            .font(.system(size: 48))
-                            .foregroundStyle(.secondary)
-                        Text("No transactions yet.")
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ContentUnavailableView(
+                        "No transactions yet",
+                        systemImage: "tray",
+                        description: Text("Transactions you add appear here")
+                    )
                 } else {
                     List {
                         ForEach(store.transactions) { transaction in
                             TransactionRow(transaction: transaction)
-                                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets())
                                 .onTapGesture {
                                     editingTransaction = transaction
                                 }
                         }
                         .onDelete(perform: store.deleteTransaction)
                     }
-                    .listStyle(.plain)
+                    .listStyle(.insetGrouped)
                 }
             }
             .navigationTitle("History")
@@ -87,13 +83,13 @@ struct EditTransactionView: View {
 
                 if showError {
                     Section {
-                        Text("Please fill in all fields with a valid amount.")
+                        Text("Enter a description and an amount above 0")
                             .foregroundStyle(.red)
                             .font(.caption)
                     }
                 }
             }
-            .navigationTitle("Edit Transaction")
+            .navigationTitle("Edit transaction")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -108,7 +104,7 @@ struct EditTransactionView: View {
 
     private func save() {
         guard !title.trimmingCharacters(in: .whitespaces).isEmpty,
-              let value = Double(amount), value > 0 else {
+              let value = parseAmount(amount), value > 0 else {
             showError = true
             return
         }

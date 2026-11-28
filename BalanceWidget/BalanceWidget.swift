@@ -50,40 +50,46 @@ struct BalanceProvider: TimelineProvider {
 struct BalanceWidgetView: View {
     let entry: BalanceEntry
 
+    // Ledger green, the same accent as the app.
+    private let accent = Color(red: 0.184, green: 0.420, blue: 0.310)
+
+    private func birr(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(2)))
+    }
+
     var body: some View {
         Link(destination: URL(string: "expensetracker://add")!) {
-            VStack(alignment: .leading, spacing: 8) {
-
-                HStack {
-                    Image(systemName: "wallet.bifold.fill")
-                        .foregroundStyle(.green)
-                    Text("Expense Tracker")
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
-
-                Spacer()
-
-                Text(entry.balance, format: .currency(code: "ETB"))
-                    .font(.system(size: 28, weight: .bold))
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-
-                Text("Spent: \(entry.expenses.formatted(.currency(code: "ETB")))")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Balance")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Spacer()
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("ETB")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Text(birr(entry.balance))
+                        .font(.system(size: 26, weight: .medium))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                }
 
-                Text("＋ Add Transaction")
-                    .font(.caption.bold())
+                Text("Spent \(birr(entry.expenses))")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+
+                Spacer(minLength: 8)
+
+                Label("Add", systemImage: "plus")
+                    .font(.caption.weight(.medium))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background(.green.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
-                    .foregroundStyle(.green)
+                    .frame(height: 32)
+                    .background(accent, in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(.white)
             }
-            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
             .containerBackground(.fill.tertiary, for: .widget)
         }
     }

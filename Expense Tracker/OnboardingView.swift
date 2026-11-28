@@ -6,70 +6,72 @@ struct OnboardingView: View {
     @State private var showError   = false
 
     var body: some View {
-        VStack(spacing: 32) {
+        VStack(alignment: .leading, spacing: 32) {
             Spacer()
 
-            Image(systemName: "wallet.bifold.fill")
-                .font(.system(size: 72))
-                .foregroundStyle(.green)
-
-            VStack(spacing: 8) {
-                Text("Welcome to Expense Tracker")
-                    .font(.title.bold())
-                    .multilineTextAlignment(.center)
-                Text("Optionally enter your starting balance, or skip to begin at zero.")
-                    .font(.subheadline)
+            VStack(alignment: .leading, spacing: 12) {
+                Image(systemName: "wallet.bifold")
+                    .font(.system(size: 32, weight: .regular))
+                    .foregroundStyle(Color.accentColor)
+                Text("Track every birr you spend")
+                    .font(.largeTitle.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Enter the money you have now. You can also start at zero.")
+                    .font(.body)
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Starting Balance (ETB) — optional")
-                    .font(.caption)
+                Text("Starting balance")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
-                TextField("e.g. 15000", text: $balanceText)
-                    .keyboardType(.decimalPad)
-                    .padding()
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-                    .font(.title3)
-            }
-            .padding(.horizontal)
+                HStack(spacing: 8) {
+                    Text("ETB")
+                        .foregroundStyle(.secondary)
+                    TextField("0.00", text: $balanceText)
+                        .keyboardType(.decimalPad)
+                        .monospacedDigit()
+                }
+                .font(.title3)
+                .padding(.horizontal, 16)
+                .frame(height: 52)
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
 
-            if showError {
-                Text("Please enter a valid number or leave empty.")
-                    .foregroundStyle(.red)
-                    .font(.caption)
+                if showError {
+                    Text("Enter a number of 0 or more, or leave it empty")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
             }
+
+            Spacer()
 
             VStack(spacing: 12) {
                 Button {
-                    let amount = Double(balanceText) ?? 0.0
-                    if balanceText.isEmpty || amount >= 0 {
+                    if balanceText.trimmingCharacters(in: .whitespaces).isEmpty {
+                        store.completeOnboarding(balance: 0)
+                    } else if let amount = parseAmount(balanceText), amount >= 0 {
                         store.completeOnboarding(balance: amount)
                     } else {
                         showError = true
                     }
                 } label: {
                     Text("Get Started")
-                        .font(.headline)
+                        .font(.body.weight(.medium))
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(.green, in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(.white)
+                        .frame(height: 48)
                 }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
 
-                Button {
+                Button("Start with ETB 0") {
                     store.completeOnboarding(balance: 0.0)
-                } label: {
-                    Text("Start with ETB 0")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                 }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
-            .padding(.horizontal)
-
-            Spacer()
         }
-        .padding()
+        .padding(24)
     }
 }
